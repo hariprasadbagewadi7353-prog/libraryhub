@@ -9,15 +9,8 @@ import {
   insertPaymentSchema,
   insertSubscriptionSchema,
 } from "@shared/schema";
-import Stripe from "stripe";
 import nodemailer from "nodemailer";
 import cron from "node-cron";
-
-const stripe = process.env.STRIPE_SECRET_KEY
-  ? new Stripe(process.env.STRIPE_SECRET_KEY, {
-      apiVersion: "2023-10-16",
-    })
-  : null;
 
 const transporter = nodemailer.createTransport({
   host: process.env.SMTP_HOST || "smtp.ethereal.email",
@@ -45,7 +38,7 @@ async function sendFeeReminderEmail(
       html: `
         <h2>Fee Payment Reminder</h2>
         <p>Dear ${studentName},</p>
-        <p>This is a reminder that you have an outstanding fee of <strong>$${amount}</strong> due on ${dueDate.toLocaleDateString()}.</p>
+        <p>This is a reminder that you have an outstanding fee of <strong>₹${amount}</strong> due on ${dueDate.toLocaleDateString()}.</p>
         <p>Please ensure payment is made before the due date to avoid late fees.</p>
         <p>Thank you,<br>LibraryHub Team</p>
       `,
@@ -431,75 +424,33 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  if (stripe) {
-    app.post("/api/create-payment-intent", async (req, res) => {
-      try {
-        const { amount } = req.body;
-        const paymentIntent = await stripe.paymentIntents.create({
-          amount: Math.round(amount * 100),
-          currency: "usd",
-        });
-        res.json({ clientSecret: paymentIntent.client_secret });
-      } catch (error: any) {
-        res.status(500).json({ message: error.message });
+  app.post("/api/create-subscription", async (req, res) => {
+    try {
+      const { studentId, planId } = req.body;
+      const student = await storage.getStudent(studentId);
+      const plan = await storage.getSubscriptionPlans().then((plans) =>
+        plans.find((p) => p.id === planId)
+      );
+
+      if (!student || !plan) {
+        return res.status(404).json({ message: "Student or plan not found" });
       }
-    });
 
-    app.post("/api/create-subscription", async (req, res) => {
-      try {
-        const { studentId, planId } = req.body;
-        const student = await storage.getStudent(studentId);
-        const plan = await storage.getSubscriptionPlans().then((plans) =>
-          plans.find((p) => p.id === planId)
-        );
+      const endDate = new Date();
+      endDate.setMonth(endDate.getMonth() + plan.duration);
+      const subscription = await storage.createSubscription({
+        studentId,
+        planId,
+        endDate: endDate.toISOString(),
+        status: "active",
+        amount: plan.price,
+      });
 
-        if (!student || !plan) {
-          return res.status(404).json({ message: "Student or plan not found" });
-        }
-
-        let customerId = student.stripeCustomerId;
-        if (!customerId) {
-          const customer = await stripe.customers.create({
-            email: student.email,
-            name: student.name,
-          });
-          customerId = customer.id;
-        }
-
-        const subscription = await stripe.subscriptions.create({
-          customer: customerId,
-          items: [{ price: plan.stripePriceId || undefined }],
-          payment_behavior: "default_incomplete",
-          expand: ["latest_invoice.payment_intent"],
-        });
-
-        await storage.updateStudentStripeInfo(
-          studentId,
-          customerId,
-          subscription.id
-        );
-
-        const endDate = new Date();
-        endDate.setMonth(endDate.getMonth() + plan.duration);
-        await storage.createSubscription({
-          studentId,
-          planId,
-          endDate: endDate.toISOString(),
-          status: "active",
-          amount: plan.price,
-        });
-
-        res.json({
-          subscriptionId: subscription.id,
-          clientSecret:
-            (subscription.latest_invoice as any)?.payment_intent
-              ?.client_secret,
-        });
-      } catch (error: any) {
-        res.status(400).json({ message: error.message });
-      }
-    });
-  }
+      res.json({ subscriptionId: subscription.id });
+    } catch (error: any) {
+      res.status(400).json({ message: error.message });
+    }
+  });
 
   const httpServer = createServer(app);
   return httpServer;

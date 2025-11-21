@@ -68,7 +68,7 @@ export class DbStorage implements IStorage {
       await db.insert(subscriptionPlans).values([
         {
           name: "Basic",
-          price: "9.99",
+          price: "499",
           duration: 1,
           features: [
             "Borrow up to 3 books",
@@ -80,7 +80,7 @@ export class DbStorage implements IStorage {
         },
         {
           name: "Premium",
-          price: "19.99",
+          price: "999",
           duration: 1,
           features: [
             "Borrow up to 10 books",
@@ -93,7 +93,7 @@ export class DbStorage implements IStorage {
         },
         {
           name: "Annual",
-          price: "199.99",
+          price: "9999",
           duration: 12,
           features: [
             "Unlimited book borrowing",

@@ -1,6 +1,4 @@
-import { useState, useEffect } from "react";
-import { useStripe, useElements, PaymentElement, Elements } from "@stripe/react-stripe-js";
-import { loadStripe } from "@stripe/stripe-js";
+import { useState } from "react";
 import {
   Dialog,
   DialogContent,
@@ -9,60 +7,91 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
-
-const stripePromise = import.meta.env.VITE_STRIPE_PUBLIC_KEY
-  ? loadStripe(import.meta.env.VITE_STRIPE_PUBLIC_KEY)
-  : null;
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Card } from "@/components/ui/card";
 
 interface PaymentFormProps {
+  amount: number;
   onSuccess: () => void;
   onCancel: () => void;
+  studentId: string;
+  feeId?: string;
 }
 
-function PaymentForm({ onSuccess, onCancel }: PaymentFormProps) {
-  const stripe = useStripe();
-  const elements = useElements();
+function PaymentForm({ amount, onSuccess, onCancel, studentId, feeId }: PaymentFormProps) {
   const { toast } = useToast();
   const [isProcessing, setIsProcessing] = useState(false);
+  const [paymentMethod, setPaymentMethod] = useState<"cash" | "upi">("cash");
+  const [upiId, setUpiId] = useState("");
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handlePaymentSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-
-    if (!stripe || !elements) {
-      return;
-    }
-
     setIsProcessing(true);
 
-    const { error } = await stripe.confirmPayment({
-      elements,
-      confirmParams: {
-        return_url: window.location.origin,
-      },
-      redirect: "if_required",
-    });
+    try {
+      await apiRequest("POST", "/api/payments", {
+        studentId,
+        feeId,
+        amount: amount.toFixed(2),
+        paymentMethod,
+        upiId: paymentMethod === "upi" ? upiId : undefined,
+        status: "completed",
+      });
 
-    if (error) {
+      toast({
+        title: "Payment Successful",
+        description: `₹${amount.toFixed(2)} received via ${paymentMethod === "cash" ? "Cash" : "UPI"}`,
+      });
+      onSuccess();
+    } catch (error: any) {
       toast({
         title: "Payment Failed",
         description: error.message,
         variant: "destructive",
       });
       setIsProcessing(false);
-    } else {
-      toast({
-        title: "Payment Successful",
-        description: "Payment has been processed successfully.",
-      });
-      onSuccess();
     }
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4">
-      <PaymentElement />
+    <form onSubmit={handlePaymentSubmit} className="space-y-4">
+      <Tabs value={paymentMethod} onValueChange={(v) => setPaymentMethod(v as "cash" | "upi")}>
+        <TabsList className="grid w-full grid-cols-2">
+          <TabsTrigger value="cash" data-testid="tab-cash-payment">Cash</TabsTrigger>
+          <TabsTrigger value="upi" data-testid="tab-upi-payment">UPI</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="cash" className="space-y-4">
+          <Card className="p-4 bg-muted">
+            <p className="text-sm font-medium mb-2">Cash Payment</p>
+            <p className="text-xs text-muted-foreground">
+              Amount to be collected: <span className="font-bold">₹{amount.toFixed(2)}</span>
+            </p>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="upi" className="space-y-4">
+          <div>
+            <Label htmlFor="upi-id" className="text-sm">UPI ID (Optional)</Label>
+            <Input
+              id="upi-id"
+              placeholder="student@upi"
+              value={upiId}
+              onChange={(e) => setUpiId(e.target.value)}
+              data-testid="input-upi-id"
+              className="mt-1"
+            />
+            <p className="text-xs text-muted-foreground mt-2">
+              Amount: <span className="font-bold">₹{amount.toFixed(2)}</span>
+            </p>
+          </div>
+        </TabsContent>
+      </Tabs>
+
       <div className="flex justify-end gap-3 pt-4">
         <Button
           type="button"
@@ -75,10 +104,10 @@ function PaymentForm({ onSuccess, onCancel }: PaymentFormProps) {
         </Button>
         <Button
           type="submit"
-          disabled={!stripe || isProcessing}
+          disabled={isProcessing}
           data-testid="button-submit-payment"
         >
-          {isProcessing ? "Processing..." : "Pay Now"}
+          {isProcessing ? "Processing..." : "Confirm Payment"}
         </Button>
       </div>
     </form>
@@ -104,79 +133,26 @@ export function PaymentModal({
   studentId,
   onSuccess,
   title = "Process Payment",
-  description = "Enter payment details to complete the transaction",
+  description = "Select payment method",
 }: PaymentModalProps) {
-  const [clientSecret, setClientSecret] = useState("");
-  const { toast } = useToast();
-
-  useEffect(() => {
-    if (open && amount > 0) {
-      apiRequest("POST", "/api/create-payment-intent", { amount })
-        .then((res) => res.json())
-        .then((data) => {
-          setClientSecret(data.clientSecret);
-        })
-        .catch((error) => {
-          toast({
-            title: "Error",
-            description: error.message,
-            variant: "destructive",
-          });
-          onOpenChange(false);
-        });
-    }
-  }, [open, amount]);
-
-  const handleSuccess = async () => {
-    if (feeId) {
-      await apiRequest("POST", "/api/payments", {
-        studentId,
-        feeId,
-        amount: amount.toFixed(2),
-        paymentMethod: "card",
-        status: "completed",
-      });
-    }
-    onSuccess();
-    onOpenChange(false);
-  };
-
-  if (!stripePromise) {
-    return (
-      <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Payment Unavailable</DialogTitle>
-            <DialogDescription>
-              Stripe is not configured. Please add your Stripe API keys to enable payments.
-            </DialogDescription>
-          </DialogHeader>
-          <Button onClick={() => onOpenChange(false)}>Close</Button>
-        </DialogContent>
-      </Dialog>
-    );
-  }
-
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-md">
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>{description}</DialogDescription>
-          <div className="text-2xl font-bold pt-2">${amount.toFixed(2)}</div>
+          <div className="text-2xl font-bold pt-2">₹{amount.toFixed(2)}</div>
         </DialogHeader>
-        {clientSecret ? (
-          <Elements stripe={stripePromise} options={{ clientSecret }}>
-            <PaymentForm
-              onSuccess={handleSuccess}
-              onCancel={() => onOpenChange(false)}
-            />
-          </Elements>
-        ) : (
-          <div className="flex items-center justify-center py-8">
-            <div className="animate-spin w-8 h-8 border-4 border-primary border-t-transparent rounded-full" />
-          </div>
-        )}
+        <PaymentForm
+          amount={amount}
+          onSuccess={() => {
+            onSuccess();
+            onOpenChange(false);
+          }}
+          onCancel={() => onOpenChange(false)}
+          studentId={studentId}
+          feeId={feeId}
+        />
       </DialogContent>
     </Dialog>
   );

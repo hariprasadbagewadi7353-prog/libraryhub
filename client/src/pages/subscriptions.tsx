@@ -72,7 +72,7 @@ export default function Subscriptions() {
                 <CardHeader>
                   <CardTitle className="text-2xl">{plan.name}</CardTitle>
                   <div className="mt-4">
-                    <span className="text-4xl font-bold">${plan.price}</span>
+                    <span className="text-4xl font-bold">₹{plan.price}</span>
                     <span className="text-muted-foreground">
                       /{plan.duration === 1 ? "month" : plan.duration === 12 ? "year" : `${plan.duration} months`}
                     </span>
