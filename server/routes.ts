@@ -1,15 +1,506 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
+import {
+  insertStudentSchema,
+  insertBookSchema,
+  insertCheckoutSchema,
+  insertFeeSchema,
+  insertPaymentSchema,
+  insertSubscriptionSchema,
+} from "@shared/schema";
+import Stripe from "stripe";
+import nodemailer from "nodemailer";
+import cron from "node-cron";
+
+const stripe = process.env.STRIPE_SECRET_KEY
+  ? new Stripe(process.env.STRIPE_SECRET_KEY, {
+      apiVersion: "2023-10-16",
+    })
+  : null;
+
+const transporter = nodemailer.createTransport({
+  host: process.env.SMTP_HOST || "smtp.ethereal.email",
+  port: parseInt(process.env.SMTP_PORT || "587"),
+  secure: false,
+  auth: process.env.SMTP_USER
+    ? {
+        user: process.env.SMTP_USER,
+        pass: process.env.SMTP_PASS,
+      }
+    : undefined,
+});
+
+async function sendFeeReminderEmail(
+  studentEmail: string,
+  studentName: string,
+  amount: string,
+  dueDate: Date
+) {
+  try {
+    await transporter.sendMail({
+      from: '"LibraryHub" <noreply@libraryhub.com>',
+      to: studentEmail,
+      subject: "Fee Payment Reminder - LibraryHub",
+      html: `
+        <h2>Fee Payment Reminder</h2>
+        <p>Dear ${studentName},</p>
+        <p>This is a reminder that you have an outstanding fee of <strong>$${amount}</strong> due on ${dueDate.toLocaleDateString()}.</p>
+        <p>Please ensure payment is made before the due date to avoid late fees.</p>
+        <p>Thank you,<br>LibraryHub Team</p>
+      `,
+    });
+    console.log(`Sent fee reminder to ${studentEmail}`);
+  } catch (error) {
+    console.error("Error sending email:", error);
+  }
+}
+
+cron.schedule("0 9 * * *", async () => {
+  console.log("Running daily fee reminder check...");
+  const fees = await storage.getFees();
+  const students = await storage.getStudents();
+  const now = new Date();
+  const threeDaysFromNow = new Date(now.getTime() + 3 * 24 * 60 * 60 * 1000);
+
+  for (const fee of fees) {
+    if (fee.status === "pending" && fee.dueDate <= threeDaysFromNow) {
+      const student = students.find((s) => s.id === fee.studentId);
+      if (student) {
+        await sendFeeReminderEmail(
+          student.email,
+          student.name,
+          fee.amount,
+          fee.dueDate
+        );
+      }
+    }
+  }
+});
 
 export async function registerRoutes(app: Express): Promise<Server> {
-  // put application routes here
-  // prefix all routes with /api
+  app.get("/api/students", async (_req, res) => {
+    try {
+      const students = await storage.getStudents();
+      res.json(students);
+    } catch (error: any) {
+      res.status(500).json({ message: error.message });
+    }
+  });
 
-  // use storage to perform CRUD operations on the storage interface
-  // e.g. storage.insertUser(user) or storage.getUserByUsername(username)
+  app.get("/api/students/list", async (_req, res) => {
+    try {
+      const students = await storage.getStudents();
+      res.json(students.map((s) => ({ id: s.id, name: s.name })));
+    } catch (error: any) {
+      res.status(500).json({ message: error.message });
+    }
+  });
+
+  app.post("/api/students", async (req, res) => {
+    try {
+      const data = insertStudentSchema.parse(req.body);
+      const student = await storage.createStudent(data);
+      res.json(student);
+    } catch (error: any) {
+      res.status(400).json({ message: error.message });
+    }
+  });
+
+  app.get("/api/books", async (_req, res) => {
+    try {
+      const books = await storage.getBooks();
+      res.json(books);
+    } catch (error: any) {
+      res.status(500).json({ message: error.message });
+    }
+  });
+
+  app.get("/api/books/available", async (_req, res) => {
+    try {
+      const books = await storage.getBooks();
+      res.json(
+        books.map((b) => ({
+          id: b.id,
+          title: b.title,
+          availableCopies: b.availableCopies,
+        }))
+      );
+    } catch (error: any) {
+      res.status(500).json({ message: error.message });
+    }
+  });
+
+  app.post("/api/books", async (req, res) => {
+    try {
+      const data = insertBookSchema.parse(req.body);
+      const book = await storage.createBook(data);
+      res.json(book);
+    } catch (error: any) {
+      res.status(400).json({ message: error.message });
+    }
+  });
+
+  app.get("/api/subscription-plans", async (_req, res) => {
+    try {
+      const plans = await storage.getSubscriptionPlans();
+      res.json(plans);
+    } catch (error: any) {
+      res.status(500).json({ message: error.message });
+    }
+  });
+
+  app.get("/api/subscriptions", async (_req, res) => {
+    try {
+      const subscriptions = await storage.getSubscriptions();
+      const students = await storage.getStudents();
+      const plans = await storage.getSubscriptionPlans();
+
+      const subscriptionsWithDetails = subscriptions.map((sub) => {
+        const student = students.find((s) => s.id === sub.studentId);
+        const plan = plans.find((p) => p.id === sub.planId);
+        return {
+          id: sub.id,
+          studentName: student?.name || "Unknown",
+          planName: plan?.name || "Unknown",
+          startDate: sub.startDate,
+          endDate: sub.endDate,
+          status: sub.status,
+          amount: sub.amount,
+        };
+      });
+
+      res.json(subscriptionsWithDetails);
+    } catch (error: any) {
+      res.status(500).json({ message: error.message });
+    }
+  });
+
+  app.post("/api/subscriptions", async (req, res) => {
+    try {
+      const data = insertSubscriptionSchema.parse(req.body);
+      const subscription = await storage.createSubscription(data);
+      res.json(subscription);
+    } catch (error: any) {
+      res.status(400).json({ message: error.message });
+    }
+  });
+
+  app.get("/api/checkouts", async (_req, res) => {
+    try {
+      const checkouts = await storage.getCheckouts();
+      const books = await storage.getBooks();
+      const students = await storage.getStudents();
+
+      const checkoutsWithDetails = checkouts.map((checkout) => {
+        const book = books.find((b) => b.id === checkout.bookId);
+        const student = students.find((s) => s.id === checkout.studentId);
+        return {
+          id: checkout.id,
+          bookTitle: book?.title || "Unknown",
+          studentName: student?.name || "Unknown",
+          checkoutDate: checkout.checkoutDate,
+          dueDate: checkout.dueDate,
+          returnDate: checkout.returnDate,
+          status: checkout.status,
+        };
+      });
+
+      res.json(checkoutsWithDetails);
+    } catch (error: any) {
+      res.status(500).json({ message: error.message });
+    }
+  });
+
+  app.post("/api/checkouts", async (req, res) => {
+    try {
+      const data = insertCheckoutSchema.parse(req.body);
+      const book = await storage.getBook(data.bookId);
+      if (!book || book.availableCopies < 1) {
+        return res.status(400).json({ message: "Book not available" });
+      }
+
+      const checkout = await storage.createCheckout(data);
+      await storage.updateBookCopies(data.bookId, book.availableCopies - 1);
+      res.json(checkout);
+    } catch (error: any) {
+      res.status(400).json({ message: error.message });
+    }
+  });
+
+  app.patch("/api/checkouts/:id/return", async (req, res) => {
+    try {
+      const checkout = await storage.getCheckout(req.params.id);
+      if (!checkout) {
+        return res.status(404).json({ message: "Checkout not found" });
+      }
+
+      const book = await storage.getBook(checkout.bookId);
+      if (!book) {
+        return res.status(404).json({ message: "Book not found" });
+      }
+
+      const updated = await storage.updateCheckoutReturn(
+        req.params.id,
+        new Date()
+      );
+      await storage.updateBookCopies(
+        checkout.bookId,
+        book.availableCopies + 1
+      );
+
+      if (checkout.dueDate < new Date()) {
+        const daysLate = Math.ceil(
+          (new Date().getTime() - checkout.dueDate.getTime()) /
+            (1000 * 60 * 60 * 24)
+        );
+        const lateFee = daysLate * 1.0;
+        const dueDate = new Date();
+        dueDate.setDate(dueDate.getDate() + 7);
+        await storage.createFee({
+          studentId: checkout.studentId,
+          amount: lateFee.toFixed(2),
+          type: "late-fee",
+          description: `Late return fee for ${daysLate} days`,
+          status: "pending",
+          dueDate: dueDate.toISOString(),
+        });
+      }
+
+      res.json(updated);
+    } catch (error: any) {
+      res.status(400).json({ message: error.message });
+    }
+  });
+
+  app.get("/api/fees", async (_req, res) => {
+    try {
+      const fees = await storage.getFees();
+      const students = await storage.getStudents();
+
+      const feesWithDetails = fees.map((fee) => {
+        const student = students.find((s) => s.id === fee.studentId);
+        return {
+          id: fee.id,
+          studentId: fee.studentId,
+          studentName: student?.name || "Unknown",
+          amount: fee.amount,
+          type: fee.type,
+          description: fee.description,
+          status: fee.status,
+          dueDate: fee.dueDate,
+          paidDate: fee.paidDate,
+        };
+      });
+
+      res.json(feesWithDetails);
+    } catch (error: any) {
+      res.status(500).json({ message: error.message });
+    }
+  });
+
+  app.post("/api/fees", async (req, res) => {
+    try {
+      const data = insertFeeSchema.parse(req.body);
+      const fee = await storage.createFee(data);
+      res.json(fee);
+    } catch (error: any) {
+      res.status(400).json({ message: error.message });
+    }
+  });
+
+  app.get("/api/payments", async (_req, res) => {
+    try {
+      const payments = await storage.getPayments();
+      const students = await storage.getStudents();
+
+      const paymentsWithDetails = payments.map((payment) => {
+        const student = students.find((s) => s.id === payment.studentId);
+        return {
+          id: payment.id,
+          studentName: student?.name || "Unknown",
+          amount: payment.amount,
+          paymentDate: payment.paymentDate,
+          paymentMethod: payment.paymentMethod,
+          status: payment.status,
+        };
+      });
+
+      res.json(paymentsWithDetails);
+    } catch (error: any) {
+      res.status(500).json({ message: error.message });
+    }
+  });
+
+  app.post("/api/payments", async (req, res) => {
+    try {
+      const data = insertPaymentSchema.parse(req.body);
+      const payment = await storage.createPayment(data);
+
+      if (data.feeId) {
+        await storage.updateFeeStatus(data.feeId, "paid", new Date());
+      }
+
+      res.json(payment);
+    } catch (error: any) {
+      res.status(400).json({ message: error.message });
+    }
+  });
+
+  app.get("/api/dashboard/stats", async (_req, res) => {
+    try {
+      const students = await storage.getStudents();
+      const subscriptions = await storage.getSubscriptions();
+      const books = await storage.getBooks();
+      const checkouts = await storage.getCheckouts();
+      const fees = await storage.getFees();
+
+      const activeSubscriptions = subscriptions.filter(
+        (s) => s.status === "active"
+      );
+      const totalRevenue = subscriptions.reduce(
+        (sum, s) => sum + parseFloat(s.amount),
+        0
+      );
+      const pendingFees = fees
+        .filter((f) => f.status === "pending" || f.status === "overdue")
+        .reduce((sum, f) => sum + parseFloat(f.amount), 0);
+      const activeCheckouts = checkouts.filter((c) => c.status === "active");
+      const overdueCheckouts = checkouts.filter(
+        (c) => c.status === "active" && c.dueDate < new Date()
+      );
+
+      res.json({
+        totalStudents: students.length,
+        activeSubscriptions: activeSubscriptions.length,
+        totalRevenue: totalRevenue.toFixed(2),
+        totalBooks: books.length,
+        activeCheckouts: activeCheckouts.length,
+        overdueCheckouts: overdueCheckouts.length,
+        pendingFees: pendingFees.toFixed(2),
+      });
+    } catch (error: any) {
+      res.status(500).json({ message: error.message });
+    }
+  });
+
+  app.get("/api/dashboard/recent-students", async (_req, res) => {
+    try {
+      const students = await storage.getStudents();
+      const recent = students
+        .sort(
+          (a, b) =>
+            new Date(b.enrollmentDate).getTime() -
+            new Date(a.enrollmentDate).getTime()
+        )
+        .slice(0, 5);
+      res.json(recent);
+    } catch (error: any) {
+      res.status(500).json({ message: error.message });
+    }
+  });
+
+  app.get("/api/dashboard/upcoming-fees", async (_req, res) => {
+    try {
+      const fees = await storage.getFees();
+      const students = await storage.getStudents();
+      const now = new Date();
+      const sevenDaysFromNow = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
+
+      const upcomingFees = fees
+        .filter(
+          (f) =>
+            (f.status === "pending" || f.status === "overdue") &&
+            f.dueDate <= sevenDaysFromNow
+        )
+        .map((fee) => {
+          const student = students.find((s) => s.id === fee.studentId);
+          return {
+            id: fee.id,
+            studentName: student?.name || "Unknown",
+            amount: fee.amount,
+            dueDate: fee.dueDate,
+            type: fee.type,
+          };
+        })
+        .slice(0, 5);
+
+      res.json(upcomingFees);
+    } catch (error: any) {
+      res.status(500).json({ message: error.message });
+    }
+  });
+
+  if (stripe) {
+    app.post("/api/create-payment-intent", async (req, res) => {
+      try {
+        const { amount } = req.body;
+        const paymentIntent = await stripe.paymentIntents.create({
+          amount: Math.round(amount * 100),
+          currency: "usd",
+        });
+        res.json({ clientSecret: paymentIntent.client_secret });
+      } catch (error: any) {
+        res.status(500).json({ message: error.message });
+      }
+    });
+
+    app.post("/api/create-subscription", async (req, res) => {
+      try {
+        const { studentId, planId } = req.body;
+        const student = await storage.getStudent(studentId);
+        const plan = await storage.getSubscriptionPlans().then((plans) =>
+          plans.find((p) => p.id === planId)
+        );
+
+        if (!student || !plan) {
+          return res.status(404).json({ message: "Student or plan not found" });
+        }
+
+        let customerId = student.stripeCustomerId;
+        if (!customerId) {
+          const customer = await stripe.customers.create({
+            email: student.email,
+            name: student.name,
+          });
+          customerId = customer.id;
+        }
+
+        const subscription = await stripe.subscriptions.create({
+          customer: customerId,
+          items: [{ price: plan.stripePriceId || undefined }],
+          payment_behavior: "default_incomplete",
+          expand: ["latest_invoice.payment_intent"],
+        });
+
+        await storage.updateStudentStripeInfo(
+          studentId,
+          customerId,
+          subscription.id
+        );
+
+        const endDate = new Date();
+        endDate.setMonth(endDate.getMonth() + plan.duration);
+        await storage.createSubscription({
+          studentId,
+          planId,
+          endDate: endDate.toISOString(),
+          status: "active",
+          amount: plan.price,
+        });
+
+        res.json({
+          subscriptionId: subscription.id,
+          clientSecret:
+            (subscription.latest_invoice as any)?.payment_intent
+              ?.client_secret,
+        });
+      } catch (error: any) {
+        res.status(400).json({ message: error.message });
+      }
+    });
+  }
 
   const httpServer = createServer(app);
-
   return httpServer;
 }
