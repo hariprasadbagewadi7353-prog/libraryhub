@@ -84,7 +84,7 @@ export default function Fees() {
             <Clock className="h-4 w-4 text-orange-600" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">${totalPending.toFixed(2)}</div>
+            <div className="text-2xl font-bold">₹{totalPending.toFixed(2)}</div>
             <p className="text-xs text-muted-foreground mt-1">
               {pendingFees.length} unpaid {pendingFees.length === 1 ? 'fee' : 'fees'}
             </p>
@@ -97,7 +97,7 @@ export default function Fees() {
             <AlertCircle className="h-4 w-4 text-destructive" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-destructive">${totalOverdue.toFixed(2)}</div>
+            <div className="text-2xl font-bold text-destructive">₹{totalOverdue.toFixed(2)}</div>
             <p className="text-xs text-muted-foreground mt-1">
               {overdueFees.length} overdue {overdueFees.length === 1 ? 'fee' : 'fees'}
             </p>
@@ -111,7 +111,7 @@ export default function Fees() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">
-              ${payments?.reduce((sum, p) => sum + parseFloat(p.amount), 0).toFixed(2) || "0.00"}
+              ₹{payments?.reduce((sum, p) => sum + parseFloat(p.amount), 0).toFixed(2) || "0.00"}
             </div>
             <p className="text-xs text-muted-foreground mt-1">
               {payments?.length || 0} {payments?.length === 1 ? 'payment' : 'payments'}

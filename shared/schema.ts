@@ -81,6 +81,8 @@ export const insertStudentSchema = createInsertSchema(students).omit({
   enrollmentDate: true,
   stripeCustomerId: true,
   stripeSubscriptionId: true,
+}).extend({
+  initialFee: z.number().optional(),
 });
 
 export const insertSubscriptionPlanSchema = createInsertSchema(subscriptionPlans).omit({

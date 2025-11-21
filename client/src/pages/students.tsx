@@ -46,13 +46,14 @@ export default function Students() {
     queryKey: ["/api/students"],
   });
 
-  const form = useForm<InsertStudent>({
+  const form = useForm<InsertStudent & { initialFee?: number }>({
     resolver: zodResolver(insertStudentSchema),
     defaultValues: {
       name: "",
       email: "",
       phone: "",
       studentId: "",
+      initialFee: 0,
     },
   });
 
@@ -167,6 +168,19 @@ export default function Students() {
                     )}
                   />
                 </div>
+                <FormField
+                  control={form.control}
+                  name="initialFee"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Initial Fee (₹)</FormLabel>
+                      <FormControl>
+                        <Input {...field} type="number" placeholder="0" min="0" data-testid="input-initial-fee" onChange={(e) => field.onChange(e.target.value ? parseFloat(e.target.value) : 0)} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
                 <div className="flex justify-end gap-3 pt-4">
                   <Button
                     type="button"
