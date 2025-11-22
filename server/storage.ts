@@ -180,6 +180,12 @@ export class DbStorage implements IStorage {
   }
 
   async deleteStudent(id: string): Promise<void> {
+    // Delete dependent records in correct order
+    await db.delete(fees).where(eq(fees.studentId, id));
+    await db.delete(payments).where(eq(payments.studentId, id));
+    await db.delete(checkouts).where(eq(checkouts.studentId, id));
+    await db.delete(subscriptions).where(eq(subscriptions.studentId, id));
+    // Finally delete the student
     await db.delete(students).where(eq(students.id, id));
   }
 
