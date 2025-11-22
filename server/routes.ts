@@ -511,38 +511,45 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get("/api/export-excel", async (_req, res) => {
     try {
-      const XLSX = require('xlsx');
-      const students = await storage.getStudents();
-      const subscriptions = await storage.getSubscriptions();
-      const payments = await storage.getPayments();
-      const plans = await storage.getSubscriptionPlans();
+      import("xlsx").then((XLSX) => {
+        const students_data = storage.getStudents();
+        const subscriptions_data = storage.getSubscriptions();
+        const payments_data = storage.getPayments();
+        const plans_data = storage.getSubscriptionPlans();
 
-      const data = students.map((student) => {
-        const subscription = subscriptions.find(s => s.studentId === student.id);
-        const plan = plans.find(p => p.id === subscription?.planId);
-        const payment = payments.find(p => p.studentId === student.id && p.status === "completed");
+        Promise.all([students_data, subscriptions_data, payments_data, plans_data]).then(
+          ([students, subscriptions, payments, plans]) => {
+            const data = students.map((student) => {
+              const subscription = subscriptions.find(s => s.studentId === student.id);
+              const plan = plans.find(p => p.id === subscription?.planId);
+              const payment = payments.find(p => p.studentId === student.id && p.status === "completed");
 
-        return {
-          "Student Name": student.name,
-          "Email": student.email,
-          "Phone": student.phone,
-          "Plan": plan?.name || "N/A",
-          "Amount (₹)": subscription?.amount || "0",
-          "Payment Status": payment ? "Paid" : "Pending",
-          "Payment Date": payment?.paymentDate ? new Date(payment.paymentDate).toLocaleDateString() : "N/A",
-          "Enrollment Date": new Date(student.enrollmentDate).toLocaleDateString(),
-        };
+              return {
+                "Student Name": student.name,
+                "Email": student.email,
+                "Phone": student.phone,
+                "Plan": plan?.name || "N/A",
+                "Amount (₹)": subscription?.amount || "0",
+                "Payment Status": payment ? "Paid" : "Pending",
+                "Payment Date": payment?.paymentDate ? new Date(payment.paymentDate).toLocaleDateString() : "N/A",
+                "Enrollment Date": new Date(student.enrollmentDate).toLocaleDateString(),
+              };
+            });
+
+            const worksheet = XLSX.utils.json_to_sheet(data);
+            const workbook = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(workbook, worksheet, "Students");
+
+            const buffer = XLSX.write(workbook, { type: 'buffer', bookType: 'xlsx' });
+
+            res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+            res.setHeader('Content-Disposition', 'attachment; filename="library-students.xlsx"');
+            res.send(buffer);
+          }
+        );
+      }).catch((error: any) => {
+        res.status(500).json({ message: error.message });
       });
-
-      const worksheet = XLSX.utils.json_to_sheet(data);
-      const workbook = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(workbook, worksheet, "Students");
-
-      const buffer = XLSX.write(workbook, { type: 'buffer', bookType: 'xlsx' });
-
-      res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
-      res.setHeader('Content-Disposition', 'attachment; filename="library-students.xlsx"');
-      res.send(buffer);
     } catch (error: any) {
       res.status(500).json({ message: error.message });
     }
