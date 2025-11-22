@@ -1,34 +1,37 @@
 import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Users, BookOpen, CreditCard, TrendingUp, AlertCircle, CheckCircle } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Users, CreditCard, AlertCircle, CheckCircle, Download } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { Link } from "wouter";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { apiRequest } from "@/lib/queryClient";
 
 interface DashboardStats {
   totalStudents: number;
-  activeSubscriptions: number;
-  totalRevenue: number;
-  totalBooks: number;
-  activeCheckouts: number;
-  overdueCheckouts: number;
-  pendingFees: number;
+  pendingPayments: number;
+  paidPayments: number;
+  totalReceived: number;
 }
 
-interface RecentStudent {
+interface StudentWithFees {
   id: string;
   name: string;
   email: string;
-  enrollmentDate: string;
-}
-
-interface UpcomingFee {
-  id: string;
-  studentName: string;
+  phone: string;
+  planName: string;
   amount: string;
-  dueDate: string;
-  type: string;
+  paymentStatus: "pending" | "paid";
+  paymentDate: string | null;
+  enrollmentDate: string;
 }
 
 export default function Dashboard() {
@@ -36,13 +39,17 @@ export default function Dashboard() {
     queryKey: ["/api/dashboard/stats"],
   });
 
-  const { data: recentStudents, isLoading: studentsLoading } = useQuery<RecentStudent[]>({
-    queryKey: ["/api/dashboard/recent-students"],
+  const { data: students, isLoading: studentsLoading } = useQuery<StudentWithFees[]>({
+    queryKey: ["/api/dashboard/students-with-fees"],
   });
 
-  const { data: upcomingFees, isLoading: feesLoading } = useQuery<UpcomingFee[]>({
-    queryKey: ["/api/dashboard/upcoming-fees"],
-  });
+  const handleExportExcel = async () => {
+    try {
+      await apiRequest("GET", "/api/export-excel");
+    } catch (error) {
+      console.error("Export failed", error);
+    }
+  };
 
   const statCards = [
     {
@@ -52,32 +59,43 @@ export default function Dashboard() {
       color: "text-blue-600",
     },
     {
-      title: "Active Subscriptions",
-      value: stats?.activeSubscriptions || 0,
+      title: "Pending Payments",
+      value: `₹${stats?.pendingPayments || 0}`,
+      icon: AlertCircle,
+      color: "text-orange-600",
+    },
+    {
+      title: "Paid Payments",
+      value: `₹${stats?.paidPayments || 0}`,
       icon: CheckCircle,
       color: "text-green-600",
     },
     {
-      title: "Total Revenue",
-      value: `$${stats?.totalRevenue || 0}`,
-      icon: TrendingUp,
+      title: "Total Received",
+      value: `₹${stats?.totalReceived || 0}`,
+      icon: CreditCard,
       color: "text-purple-600",
-    },
-    {
-      title: "Pending Fees",
-      value: `$${stats?.pendingFees || 0}`,
-      icon: AlertCircle,
-      color: "text-orange-600",
     },
   ];
 
   return (
     <div className="space-y-8">
-      <div>
-        <h1 className="text-4xl font-bold tracking-tight mb-2">Dashboard</h1>
-        <p className="text-muted-foreground">
-          Welcome to LibraryHub management system
-        </p>
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 className="text-3xl font-bold tracking-tight">Dashboard</h1>
+          <p className="text-muted-foreground mt-1">Library management overview</p>
+        </div>
+        <div className="flex gap-2">
+          <Button variant="outline" onClick={handleExportExcel} data-testid="button-export-excel">
+            <Download className="h-4 w-4 mr-2" />
+            Export to Excel
+          </Button>
+          <Link href="/enroll">
+            <Button data-testid="button-add-new-student">
+              Add Student
+            </Button>
+          </Link>
+        </div>
       </div>
 
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
@@ -100,189 +118,67 @@ export default function Dashboard() {
         ))}
       </div>
 
-      <div className="grid gap-6 md:grid-cols-2">
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between gap-2">
-            <div>
-              <CardTitle>Recent Students</CardTitle>
-              <p className="text-sm text-muted-foreground mt-1">
-                Latest student enrollments
-              </p>
-            </div>
-            <Link href="/students">
-              <Button variant="outline" size="sm" data-testid="button-view-all-students">
-                View All
-              </Button>
-            </Link>
-          </CardHeader>
-          <CardContent>
-            {studentsLoading ? (
-              <div className="space-y-4">
-                {[1, 2, 3].map((i) => (
-                  <div key={i} className="flex items-center gap-4">
-                    <Skeleton className="h-10 w-10 rounded-full" />
-                    <div className="space-y-2 flex-1">
-                      <Skeleton className="h-4 w-32" />
-                      <Skeleton className="h-3 w-48" />
-                    </div>
-                  </div>
-                ))}
-              </div>
-            ) : recentStudents && recentStudents.length > 0 ? (
-              <div className="space-y-4">
-                {recentStudents.map((student) => (
-                  <div key={student.id} className="flex items-center gap-4">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10 text-primary font-semibold">
-                      {student.name.charAt(0)}
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <p className="font-medium truncate">{student.name}</p>
-                      <p className="text-sm text-muted-foreground truncate">
-                        {student.email}
-                      </p>
-                    </div>
-                    <Badge variant="secondary" className="shrink-0">
-                      {new Date(student.enrollmentDate).toLocaleDateString()}
-                    </Badge>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <div className="text-center py-8 text-muted-foreground">
-                <Users className="h-12 w-12 mx-auto mb-3 opacity-20" />
-                <p>No students enrolled yet</p>
-              </div>
-            )}
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between gap-2">
-            <div>
-              <CardTitle>Upcoming Fee Reminders</CardTitle>
-              <p className="text-sm text-muted-foreground mt-1">
-                Fees due within 7 days
-              </p>
-            </div>
-            <Link href="/fees">
-              <Button variant="outline" size="sm" data-testid="button-view-all-fees">
-                View All
-              </Button>
-            </Link>
-          </CardHeader>
-          <CardContent>
-            {feesLoading ? (
-              <div className="space-y-4">
-                {[1, 2, 3].map((i) => (
-                  <Skeleton key={i} className="h-16 w-full" />
-                ))}
-              </div>
-            ) : upcomingFees && upcomingFees.length > 0 ? (
-              <div className="space-y-4">
-                {upcomingFees.map((fee) => (
-                  <div
-                    key={fee.id}
-                    className="flex items-center justify-between gap-4 p-3 rounded-md border"
-                  >
-                    <div className="flex-1 min-w-0">
-                      <p className="font-medium truncate">{fee.studentName}</p>
-                      <p className="text-sm text-muted-foreground">
-                        {fee.type}
-                      </p>
-                    </div>
-                    <div className="text-right shrink-0">
-                      <p className="font-semibold">${fee.amount}</p>
-                      <p className="text-xs text-muted-foreground">
-                        Due: {new Date(fee.dueDate).toLocaleDateString()}
-                      </p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <div className="text-center py-8 text-muted-foreground">
-                <CreditCard className="h-12 w-12 mx-auto mb-3 opacity-20" />
-                <p>No upcoming fees</p>
-              </div>
-            )}
-          </CardContent>
-        </Card>
-      </div>
-
-      <div className="grid gap-6 md:grid-cols-2">
-        <Card>
-          <CardHeader>
-            <CardTitle>Quick Stats</CardTitle>
-          </CardHeader>
-          <CardContent>
+      <Card>
+        <CardHeader>
+          <CardTitle>Students & Payment Status</CardTitle>
+        </CardHeader>
+        <CardContent>
+          {studentsLoading ? (
             <div className="space-y-4">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <BookOpen className="h-4 w-4 text-muted-foreground" />
-                  <span className="text-sm">Total Books</span>
-                </div>
-                {statsLoading ? (
-                  <Skeleton className="h-6 w-12" />
-                ) : (
-                  <span className="font-semibold">{stats?.totalBooks || 0}</span>
-                )}
-              </div>
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <CheckCircle className="h-4 w-4 text-muted-foreground" />
-                  <span className="text-sm">Active Checkouts</span>
-                </div>
-                {statsLoading ? (
-                  <Skeleton className="h-6 w-12" />
-                ) : (
-                  <span className="font-semibold">{stats?.activeCheckouts || 0}</span>
-                )}
-              </div>
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <AlertCircle className="h-4 w-4 text-muted-foreground" />
-                  <span className="text-sm">Overdue Checkouts</span>
-                </div>
-                {statsLoading ? (
-                  <Skeleton className="h-6 w-12" />
-                ) : (
-                  <Badge variant={stats?.overdueCheckouts ? "destructive" : "secondary"}>
-                    {stats?.overdueCheckouts || 0}
-                  </Badge>
-                )}
-              </div>
+              {[1, 2, 3].map((i) => (
+                <Skeleton key={i} className="h-12 w-full" />
+              ))}
             </div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>Quick Actions</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="grid gap-3">
-              <Link href="/students">
-                <Button className="w-full justify-start" variant="outline" data-testid="button-add-student">
-                  <Users className="h-4 w-4 mr-2" />
-                  Add New Student
-                </Button>
-              </Link>
-              <Link href="/books">
-                <Button className="w-full justify-start" variant="outline" data-testid="button-add-book">
-                  <BookOpen className="h-4 w-4 mr-2" />
-                  Add New Book
-                </Button>
-              </Link>
-              <Link href="/checkouts">
-                <Button className="w-full justify-start" variant="outline" data-testid="button-checkout-book">
-                  <CheckCircle className="h-4 w-4 mr-2" />
-                  Checkout Book
+          ) : students && students.length > 0 ? (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Name</TableHead>
+                  <TableHead>Email</TableHead>
+                  <TableHead>Phone</TableHead>
+                  <TableHead>Plan</TableHead>
+                  <TableHead>Amount</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead>Date</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {students.map((student) => (
+                  <TableRow key={student.id} data-testid={`row-student-${student.id}`}>
+                    <TableCell className="font-medium">{student.name}</TableCell>
+                    <TableCell>{student.email}</TableCell>
+                    <TableCell>{student.phone}</TableCell>
+                    <TableCell>{student.planName}</TableCell>
+                    <TableCell>₹{student.amount}</TableCell>
+                    <TableCell>
+                      <Badge
+                        variant={student.paymentStatus === "paid" ? "default" : "secondary"}
+                        data-testid={`badge-status-${student.id}`}
+                      >
+                        {student.paymentStatus === "paid" ? "Paid" : "Pending"}
+                      </Badge>
+                    </TableCell>
+                    <TableCell>
+                      {student.paymentStatus === "paid" && student.paymentDate
+                        ? new Date(student.paymentDate).toLocaleDateString()
+                        : new Date(student.enrollmentDate).toLocaleDateString()}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          ) : (
+            <div className="text-center py-8 text-muted-foreground">
+              <p>No students yet</p>
+              <Link href="/enroll">
+                <Button variant="outline" size="sm" className="mt-4" data-testid="button-add-first-student">
+                  Add First Student
                 </Button>
               </Link>
             </div>
-          </CardContent>
-        </Card>
-      </div>
+          )}
+        </CardContent>
+      </Card>
     </div>
   );
 }
