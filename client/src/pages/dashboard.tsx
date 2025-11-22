@@ -68,9 +68,29 @@ export default function Dashboard() {
 
   const handleExportExcel = async () => {
     try {
-      await apiRequest("GET", "/api/export-excel");
-    } catch (error) {
-      console.error("Export failed", error);
+      const response = await fetch("/api/export-excel");
+      if (!response.ok) throw new Error("Export failed");
+      
+      const blob = await response.blob();
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "library-students.xlsx";
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      window.URL.revokeObjectURL(url);
+      
+      toast({
+        title: "Export Successful",
+        description: "Excel file downloaded successfully",
+      });
+    } catch (error: any) {
+      toast({
+        title: "Export Failed",
+        description: error.message || "Failed to export Excel file",
+        variant: "destructive",
+      });
     }
   };
 
