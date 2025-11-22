@@ -6,6 +6,7 @@ import {
   LayoutDashboard,
   Library,
   Bell,
+  LogOut,
 } from "lucide-react";
 import {
   Sidebar,
@@ -30,10 +31,20 @@ const menuItems = [
     url: "/enroll",
     icon: Users,
   },
+  {
+    title: "Renewal Reminders",
+    url: "/renewal-reminders",
+    icon: Bell,
+  },
 ];
 
 export function AppSidebar() {
   const [location] = useLocation();
+
+  const handleLogout = () => {
+    localStorage.removeItem("libraryOwnerAuth");
+    window.location.href = "/login";
+  };
 
   return (
     <Sidebar>
@@ -71,6 +82,16 @@ export function AppSidebar() {
           </SidebarGroupContent>
         </SidebarGroup>
       </SidebarContent>
+      <div className="p-4 border-t">
+        <button
+          onClick={handleLogout}
+          className="flex items-center gap-2 w-full px-3 py-2 text-sm rounded-md hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
+          data-testid="button-logout"
+        >
+          <LogOut className="h-4 w-4" />
+          <span>Logout</span>
+        </button>
+      </div>
     </Sidebar>
   );
 }

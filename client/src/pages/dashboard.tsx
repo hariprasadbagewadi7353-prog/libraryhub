@@ -1,8 +1,8 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
-import { Users, CreditCard, AlertCircle, CheckCircle, Download } from "lucide-react";
+import { Users, CreditCard, AlertCircle, CheckCircle, Download, Clock } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Link } from "wouter";
 import {
@@ -13,7 +13,8 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { apiRequest } from "@/lib/queryClient";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
 
 interface DashboardStats {
   totalStudents: number;
@@ -35,12 +36,34 @@ interface StudentWithFees {
 }
 
 export default function Dashboard() {
+  const { toast } = useToast();
   const { data: stats, isLoading: statsLoading } = useQuery<DashboardStats>({
     queryKey: ["/api/dashboard/stats"],
   });
 
   const { data: students, isLoading: studentsLoading } = useQuery<StudentWithFees[]>({
     queryKey: ["/api/dashboard/students-with-fees"],
+  });
+
+  const markPendingMutation = useMutation({
+    mutationFn: async (studentId: string) => {
+      await apiRequest("PATCH", `/api/payments/${studentId}/mark-pending`, {});
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/dashboard/students-with-fees"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/dashboard/stats"] });
+      toast({
+        title: "Payment marked as pending",
+        description: "Awaiting payment from student",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
   });
 
   const handleExportExcel = async () => {
@@ -151,12 +174,26 @@ export default function Dashboard() {
                     <TableCell>{student.planName}</TableCell>
                     <TableCell>₹{student.amount}</TableCell>
                     <TableCell>
-                      <Badge
-                        variant={student.paymentStatus === "paid" ? "default" : "secondary"}
-                        data-testid={`badge-status-${student.id}`}
-                      >
-                        {student.paymentStatus === "paid" ? "Paid" : "Pending"}
-                      </Badge>
+                      <div className="flex items-center gap-2">
+                        <Badge
+                          variant={student.paymentStatus === "paid" ? "default" : "secondary"}
+                          data-testid={`badge-status-${student.id}`}
+                        >
+                          {student.paymentStatus === "paid" ? "Paid" : "Pending"}
+                        </Badge>
+                        {student.paymentStatus === "pending" && (
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => markPendingMutation.mutate(student.id)}
+                            disabled={markPendingMutation.isPending}
+                            data-testid={`button-mark-pending-${student.id}`}
+                            title="Mark as pending to wait for payment"
+                          >
+                            <Clock className="h-3 w-3" />
+                          </Button>
+                        )}
+                      </div>
                     </TableCell>
                     <TableCell>
                       {student.paymentStatus === "paid" && student.paymentDate

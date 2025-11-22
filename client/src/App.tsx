@@ -6,17 +6,32 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/app-sidebar";
 import { ThemeToggle } from "@/components/theme-toggle";
+import Login from "@/pages/login";
 import Landing from "@/pages/landing";
 import Enroll from "@/pages/enroll";
 import Dashboard from "@/pages/dashboard";
+import RenewalReminders from "@/pages/renewal-reminders";
 import NotFound from "@/pages/not-found";
 
 function Router() {
+  const isAuth = localStorage.getItem("libraryOwnerAuth");
+
   return (
     <Switch>
-      <Route path="/" component={Landing} />
+      <Route path="/login" component={Login} />
       <Route path="/enroll" component={Enroll} />
-      <Route path="/dashboard" component={Dashboard} />
+      <Route
+        path="/"
+        component={() => (isAuth ? <Landing /> : <Login />)}
+      />
+      <Route
+        path="/dashboard"
+        component={() => (isAuth ? <Dashboard /> : <Login />)}
+      />
+      <Route
+        path="/renewal-reminders"
+        component={() => (isAuth ? <RenewalReminders /> : <Login />)}
+      />
       <Route component={NotFound} />
     </Switch>
   );
@@ -24,7 +39,8 @@ function Router() {
 
 function AppLayout() {
   const [location] = useLocation();
-  const showSidebar = location !== "/" && location !== "/enroll";
+  const isAuth = localStorage.getItem("libraryOwnerAuth");
+  const showSidebar = isAuth && location !== "/enroll" && location !== "/login";
   const style = {
     "--sidebar-width": "16rem",
     "--sidebar-width-icon": "3rem",

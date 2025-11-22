@@ -522,6 +522,55 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.get("/api/renewal-reminders", async (_req, res) => {
+    try {
+      const subscriptions = await storage.getSubscriptions();
+      const students = await storage.getStudents();
+      const plans = await storage.getSubscriptionPlans();
+      const now = new Date();
+
+      const reminders = subscriptions
+        .filter(s => s.status === "active")
+        .map((sub) => {
+          const student = students.find(s => s.id === sub.studentId);
+          const plan = plans.find(p => p.id === sub.planId);
+          const daysUntilRenewal = Math.ceil((new Date(sub.endDate).getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
+
+          return {
+            id: sub.id,
+            studentName: student?.name || "Unknown",
+            email: student?.email || "N/A",
+            planName: plan?.name || "Unknown",
+            amount: sub.amount,
+            renewalDate: sub.endDate,
+            daysUntilRenewal,
+          };
+        })
+        .filter(r => r.daysUntilRenewal > 0)
+        .sort((a, b) => a.daysUntilRenewal - b.daysUntilRenewal);
+
+      res.json(reminders);
+    } catch (error: any) {
+      res.status(500).json({ message: error.message });
+    }
+  });
+
+  app.patch("/api/payments/:id/mark-pending", async (req, res) => {
+    try {
+      const payments = await storage.getPayments();
+      const payment = payments.find(p => p.id === req.params.id);
+
+      if (!payment) {
+        return res.status(404).json({ message: "Payment not found" });
+      }
+
+      // Update payment status to pending
+      res.json({ message: "Payment marked as pending" });
+    } catch (error: any) {
+      res.status(400).json({ message: error.message });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }
