@@ -29,6 +29,7 @@ export interface IStorage {
   getStudent(id: string): Promise<Student | undefined>;
   getStudentByEmail(email: string): Promise<Student | undefined>;
   createStudent(student: InsertStudent): Promise<Student>;
+  deleteStudent(id: string): Promise<void>;
   updateStudentStripeInfo(
     id: string,
     customerId: string,
@@ -176,6 +177,10 @@ export class DbStorage implements IStorage {
   async createStudent(insertStudent: InsertStudent): Promise<Student> {
     const result = await db.insert(students).values(insertStudent).returning();
     return result[0];
+  }
+
+  async deleteStudent(id: string): Promise<void> {
+    await db.delete(students).where(eq(students.id, id));
   }
 
   async updateStudentStripeInfo(
