@@ -51,8 +51,10 @@ export default function Enroll() {
 
   const enrollMutation = useMutation({
     mutationFn: async (data: InsertStudent) => {
-      const student = await apiRequest("POST", "/api/students", data);
       if (!selectedPlan) throw new Error("Please select a plan");
+      
+      const studentRes = await apiRequest("POST", "/api/students", data);
+      const student = await studentRes.json();
 
       await apiRequest("POST", "/api/enroll-student", {
         studentId: student.id,

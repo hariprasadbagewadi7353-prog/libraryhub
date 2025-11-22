@@ -469,9 +469,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       res.json({
         totalStudents: students.length,
-        pendingPayments: totalPending.toFixed(2),
-        paidPayments: totalReceived.toFixed(2),
-        totalReceived: totalReceived.toFixed(2),
+        pendingPayments: Number(totalPending.toFixed(2)) || 0,
+        paidPayments: Number(totalReceived.toFixed(2)) || 0,
+        totalReceived: Number(totalReceived.toFixed(2)) || 0,
       });
     } catch (error: any) {
       res.status(500).json({ message: error.message });
