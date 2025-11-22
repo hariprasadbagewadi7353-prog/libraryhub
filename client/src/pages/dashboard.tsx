@@ -242,6 +242,18 @@ export default function Dashboard() {
                         ? new Date(student.paymentDate).toLocaleDateString()
                         : new Date(student.enrollmentDate).toLocaleDateString()}
                     </TableCell>
+                    <TableCell>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => deleteStudentMutation.mutate(student.id)}
+                        disabled={deleteStudentMutation.isPending}
+                        data-testid={`button-delete-student-${student.id}`}
+                        title="Remove student from system"
+                      >
+                        <Trash2 className="h-4 w-4 text-red-600" />
+                      </Button>
+                    </TableCell>
                   </TableRow>
                 ))}
               </TableBody>
