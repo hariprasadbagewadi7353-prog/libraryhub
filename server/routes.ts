@@ -424,9 +424,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/create-subscription", async (req, res) => {
+  app.post("/api/enroll-student", async (req, res) => {
     try {
-      const { studentId, planId } = req.body;
+      const { studentId, planId, paymentMethod, upiId } = req.body;
       const student = await storage.getStudent(studentId);
       const plan = await storage.getSubscriptionPlans().then((plans) =>
         plans.find((p) => p.id === planId)
@@ -438,7 +438,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       const endDate = new Date();
       endDate.setMonth(endDate.getMonth() + plan.duration);
-      const subscription = await storage.createSubscription({
+      await storage.createSubscription({
         studentId,
         planId,
         endDate: endDate.toISOString(),
@@ -446,9 +446,79 @@ export async function registerRoutes(app: Express): Promise<Server> {
         amount: plan.price,
       });
 
-      res.json({ subscriptionId: subscription.id });
+      await storage.createPayment({
+        studentId,
+        amount: plan.price,
+        paymentMethod,
+        status: "completed",
+      });
+
+      res.json({ success: true });
     } catch (error: any) {
       res.status(400).json({ message: error.message });
+    }
+  });
+
+  app.get("/api/dashboard/stats", async (_req, res) => {
+    try {
+      const students = await storage.getStudents();
+      const payments = await storage.getPayments();
+      const paidPayments = payments.filter(p => p.status === "completed");
+      const totalReceived = paidPayments.reduce((sum, p) => sum + parseFloat(p.amount), 0);
+      const totalPending = payments.filter(p => p.status !== "completed").reduce((sum, p) => sum + parseFloat(p.amount), 0);
+
+      res.json({
+        totalStudents: students.length,
+        pendingPayments: totalPending.toFixed(2),
+        paidPayments: totalReceived.toFixed(2),
+        totalReceived: totalReceived.toFixed(2),
+      });
+    } catch (error: any) {
+      res.status(500).json({ message: error.message });
+    }
+  });
+
+  app.get("/api/dashboard/students-with-fees", async (_req, res) => {
+    try {
+      const students = await storage.getStudents();
+      const subscriptions = await storage.getSubscriptions();
+      const payments = await storage.getPayments();
+      const plans = await storage.getSubscriptionPlans();
+
+      const result = students.map((student) => {
+        const subscription = subscriptions.find(s => s.studentId === student.id);
+        const plan = plans.find(p => p.id === subscription?.planId);
+        const payment = payments.find(p => p.studentId === student.id && p.status === "completed");
+
+        return {
+          id: student.id,
+          name: student.name,
+          email: student.email,
+          phone: student.phone,
+          planName: plan?.name || "N/A",
+          amount: subscription?.amount || "0",
+          paymentStatus: payment ? "paid" : "pending",
+          paymentDate: payment?.paymentDate || null,
+          enrollmentDate: student.enrollmentDate,
+        };
+      });
+
+      res.json(result);
+    } catch (error: any) {
+      res.status(500).json({ message: error.message });
+    }
+  });
+
+  app.get("/api/export-excel", async (_req, res) => {
+    try {
+      const students = await storage.getStudents();
+      const subscriptions = await storage.getSubscriptions();
+      const payments = await storage.getPayments();
+      const plans = await storage.getSubscriptionPlans();
+
+      res.json({ message: "Excel export placeholder" });
+    } catch (error: any) {
+      res.status(500).json({ message: error.message });
     }
   });
 

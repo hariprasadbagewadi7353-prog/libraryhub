@@ -26,29 +26,9 @@ const menuItems = [
     icon: LayoutDashboard,
   },
   {
-    title: "Students",
-    url: "/students",
+    title: "Add Student",
+    url: "/enroll",
     icon: Users,
-  },
-  {
-    title: "Books",
-    url: "/books",
-    icon: Library,
-  },
-  {
-    title: "Checkouts",
-    url: "/checkouts",
-    icon: BookOpen,
-  },
-  {
-    title: "Fees & Payments",
-    url: "/fees",
-    icon: CreditCard,
-  },
-  {
-    title: "Subscriptions",
-    url: "/subscriptions",
-    icon: Bell,
   },
 ];
 
