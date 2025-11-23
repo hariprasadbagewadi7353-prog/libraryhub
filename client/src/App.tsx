@@ -11,6 +11,7 @@ import Landing from "@/pages/landing";
 import Enroll from "@/pages/enroll";
 import Dashboard from "@/pages/dashboard";
 import RenewalReminders from "@/pages/renewal-reminders";
+import AboutUs from "@/pages/about-us";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -31,6 +32,10 @@ function Router() {
       <Route
         path="/renewal-reminders"
         component={() => (isAuth ? <RenewalReminders /> : <Login />)}
+      />
+      <Route
+        path="/about-us"
+        component={() => (isAuth ? <AboutUs /> : <Login />)}
       />
       <Route component={NotFound} />
     </Switch>

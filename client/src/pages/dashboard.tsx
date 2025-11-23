@@ -1,8 +1,11 @@
+import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
-import { Users, CreditCard, AlertCircle, CheckCircle, Download, Clock, Trash2 } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Users, CreditCard, AlertCircle, CheckCircle, Download, Clock, Trash2, Search } from "lucide-react";
+import { Search as SearchIcon } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Link } from "wouter";
 import {
@@ -28,6 +31,7 @@ interface StudentWithFees {
   name: string;
   email: string;
   phone: string;
+  seatNumber?: string;
   planName: string;
   amount: string;
   paymentStatus: "pending" | "paid";
@@ -36,6 +40,7 @@ interface StudentWithFees {
 }
 
 export default function Dashboard() {
+  const [searchTerm, setSearchTerm] = useState("");
   const { toast } = useToast();
   const { data: stats, isLoading: statsLoading } = useQuery<DashboardStats>({
     queryKey: ["/api/dashboard/stats"],
@@ -44,6 +49,13 @@ export default function Dashboard() {
   const { data: students, isLoading: studentsLoading } = useQuery<StudentWithFees[]>({
     queryKey: ["/api/dashboard/students-with-fees"],
   });
+
+  const filteredStudents = students?.filter((student) =>
+    student.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    student.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    student.phone.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    (student.seatNumber?.toLowerCase().includes(searchTerm.toLowerCase()) ?? false)
+  ) || [];
 
   const markPendingMutation = useMutation({
     mutationFn: async (studentId: string) => {
@@ -183,8 +195,18 @@ export default function Dashboard() {
       </div>
 
       <Card>
-        <CardHeader>
+        <CardHeader className="space-y-4">
           <CardTitle>Students & Payment Status</CardTitle>
+          <div className="relative">
+            <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <Input
+              placeholder="Search by name, email, phone, or seat number..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="pl-10"
+              data-testid="input-search-dashboard"
+            />
+          </div>
         </CardHeader>
         <CardContent>
           {studentsLoading ? (
@@ -193,11 +215,16 @@ export default function Dashboard() {
                 <Skeleton key={i} className="h-12 w-full" />
               ))}
             </div>
+          ) : students && students.length > 0 && filteredStudents.length === 0 ? (
+            <div className="text-center py-8 text-muted-foreground">
+              <p>No students found matching your search</p>
+            </div>
           ) : students && students.length > 0 ? (
             <Table>
               <TableHeader>
                 <TableRow>
                   <TableHead>Name</TableHead>
+                  <TableHead>Seat</TableHead>
                   <TableHead>Email</TableHead>
                   <TableHead>Phone</TableHead>
                   <TableHead>Plan</TableHead>
@@ -208,9 +235,10 @@ export default function Dashboard() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {students.map((student) => (
+                {filteredStudents.map((student) => (
                   <TableRow key={student.id} data-testid={`row-student-${student.id}`}>
                     <TableCell className="font-medium">{student.name}</TableCell>
+                    <TableCell className="font-mono text-sm">{student.seatNumber || "-"}</TableCell>
                     <TableCell>{student.email}</TableCell>
                     <TableCell>{student.phone}</TableCell>
                     <TableCell>{student.planName}</TableCell>

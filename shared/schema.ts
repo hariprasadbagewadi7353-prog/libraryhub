@@ -9,6 +9,7 @@ export const students = pgTable("students", {
   email: text("email").notNull().unique(),
   phone: text("phone").notNull(),
   studentId: text("student_id").notNull().unique(),
+  seatNumber: text("seat_number"),
   enrollmentDate: timestamp("enrollment_date").notNull().defaultNow(),
   stripeCustomerId: text("stripe_customer_id"),
   stripeSubscriptionId: text("stripe_subscription_id"),
@@ -83,6 +84,7 @@ export const insertStudentSchema = createInsertSchema(students).omit({
   stripeSubscriptionId: true,
 }).extend({
   initialFee: z.number().optional(),
+  seatNumber: z.string().optional(),
 });
 
 export const insertSubscriptionPlanSchema = createInsertSchema(subscriptionPlans).omit({

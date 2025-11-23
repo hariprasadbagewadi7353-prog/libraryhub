@@ -27,14 +27,19 @@ const menuItems = [
     icon: LayoutDashboard,
   },
   {
-    title: "Add Student",
+    title: "Students",
     url: "/enroll",
     icon: Users,
   },
   {
-    title: "Renewal Reminders",
+    title: "Renewal",
     url: "/renewal-reminders",
     icon: Bell,
+  },
+  {
+    title: "About Us",
+    url: "/about-us",
+    icon: BookOpen,
   },
 ];
 

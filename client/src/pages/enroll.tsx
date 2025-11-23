@@ -130,6 +130,20 @@ export default function Enroll() {
 
                 <FormField
                   control={form.control}
+                  name="seatNumber"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Seat Number</FormLabel>
+                      <FormControl>
+                        <Input {...field} placeholder="A-101" data-testid="input-enroll-seat-number" />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
                   name="email"
                   render={({ field }) => (
                     <FormItem>
