@@ -52,14 +52,18 @@ function AppLayout() {
 
   return (
     <SidebarProvider style={style as React.CSSProperties}>
-      <div className="flex h-screen w-full">
+      <div className="flex h-screen w-full bg-gradient-to-br from-background via-background to-muted/20">
         <AppSidebar />
         <div className="flex flex-col flex-1 overflow-hidden">
-          <header className="flex items-center justify-between px-6 py-4 border-b bg-background shrink-0 shadow-sm">
-            <SidebarTrigger data-testid="button-sidebar-toggle" className="hover-elevate" />
+          <header className="flex items-center justify-between px-8 py-5 border-b border-border/40 bg-gradient-to-r from-background/80 via-background to-background/90 backdrop-blur-sm shrink-0 shadow-sm">
+            <div className="flex items-center gap-4">
+              <SidebarTrigger data-testid="button-sidebar-toggle" className="hover-elevate transition-all" />
+              <div className="w-px h-6 bg-border/30" />
+              <h1 className="text-sm font-bold text-muted-foreground uppercase tracking-wider">📚 Library Management System</h1>
+            </div>
             <ThemeToggle />
           </header>
-          <main className="flex-1 overflow-auto">
+          <main className="flex-1 overflow-auto bg-gradient-to-b from-background/50 to-transparent">
             {isAuth ? (
               <div className="p-8">
                 <div className="mx-auto max-w-7xl">
