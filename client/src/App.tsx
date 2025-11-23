@@ -45,29 +45,32 @@ function Router() {
 function AppLayout() {
   const [location] = useLocation();
   const isAuth = localStorage.getItem("libraryOwnerAuth");
-  const showSidebar = isAuth && location !== "/enroll" && location !== "/login";
   const style = {
-    "--sidebar-width": "16rem",
-    "--sidebar-width-icon": "3rem",
+    "--sidebar-width": "18rem",
+    "--sidebar-width-icon": "4.5rem",
   };
-
-  if (!showSidebar) {
-    return <Router />;
-  }
 
   return (
     <SidebarProvider style={style as React.CSSProperties}>
       <div className="flex h-screen w-full">
         <AppSidebar />
         <div className="flex flex-col flex-1 overflow-hidden">
-          <header className="flex items-center justify-between p-4 border-b bg-background shrink-0">
-            <SidebarTrigger data-testid="button-sidebar-toggle" />
+          <header className="flex items-center justify-between px-6 py-4 border-b bg-background shrink-0 shadow-sm">
+            <SidebarTrigger data-testid="button-sidebar-toggle" className="hover-elevate" />
             <ThemeToggle />
           </header>
-          <main className="flex-1 overflow-auto p-8">
-            <div className="mx-auto max-w-7xl">
-              <Router />
-            </div>
+          <main className="flex-1 overflow-auto">
+            {isAuth ? (
+              <div className="p-8">
+                <div className="mx-auto max-w-7xl">
+                  <Router />
+                </div>
+              </div>
+            ) : (
+              <div className="flex items-center justify-center h-full">
+                <Router />
+              </div>
+            )}
           </main>
         </div>
       </div>
