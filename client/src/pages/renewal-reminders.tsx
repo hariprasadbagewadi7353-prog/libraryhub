@@ -30,6 +30,55 @@ export default function RenewalReminders() {
   const urgentReminders = reminders?.filter(r => r.daysUntilRenewal <= 7) || [];
   const upcomingReminders = reminders?.filter(r => r.daysUntilRenewal > 7) || [];
 
+  const StatTable = ({ title, icon: Icon, data, isEmpty }: any) => (
+    <Card className="hover-elevate">
+      <CardHeader className="flex flex-row items-center justify-between space-y-0 gap-2 pb-4">
+        <CardTitle className="text-lg">{title}</CardTitle>
+        <Icon className="h-5 w-5" />
+      </CardHeader>
+      <CardContent>
+        {isLoading ? (
+          <div className="space-y-3">
+            {[1, 2].map((i) => (
+              <Skeleton key={i} className="h-10 w-full" />
+            ))}
+          </div>
+        ) : isEmpty ? (
+          <div className="text-center py-6 text-muted-foreground">
+            <p className="text-sm">No students</p>
+          </div>
+        ) : data.length > 0 ? (
+          <div className="overflow-x-auto">
+            <Table className="text-sm">
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Student</TableHead>
+                  <TableHead>Email</TableHead>
+                  <TableHead>Amount</TableHead>
+                  <TableHead>Renewal Date</TableHead>
+                  <TableHead>Days Left</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {data.map((reminder: RenewalReminder) => (
+                  <TableRow key={reminder.id} className="text-xs">
+                    <TableCell className="font-medium">{reminder.studentName}</TableCell>
+                    <TableCell className="truncate">{reminder.email}</TableCell>
+                    <TableCell>₹{reminder.amount}</TableCell>
+                    <TableCell>{new Date(reminder.renewalDate).toLocaleDateString()}</TableCell>
+                    <TableCell>
+                      <Badge variant="secondary">{reminder.daysUntilRenewal} days</Badge>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+        ) : null}
+      </CardContent>
+    </Card>
+  );
+
   return (
     <div className="space-y-8">
       <div>
@@ -38,43 +87,34 @@ export default function RenewalReminders() {
       </div>
 
       <div className="grid gap-4 md:grid-cols-3">
-        <Card className="hover-elevate">
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 gap-2 pb-2">
-            <CardTitle className="text-sm font-medium">Total Renewals</CardTitle>
-            <Bell className="h-4 w-4 text-blue-600" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{reminders?.length || 0}</div>
-          </CardContent>
-        </Card>
+        <StatTable 
+          title={`Total Renewals (${reminders?.length || 0})`}
+          icon={Bell}
+          data={reminders || []}
+          isEmpty={!reminders || reminders.length === 0}
+        />
 
-        <Card className="hover-elevate">
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 gap-2 pb-2">
-            <CardTitle className="text-sm font-medium">Urgent (Next 7 Days)</CardTitle>
-            <Calendar className="h-4 w-4 text-red-600" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-red-600">{urgentReminders.length}</div>
-          </CardContent>
-        </Card>
+        <StatTable 
+          title={`Urgent - Next 7 Days (${urgentReminders.length})`}
+          icon={Calendar}
+          data={urgentReminders}
+          isEmpty={urgentReminders.length === 0}
+        />
 
-        <Card className="hover-elevate">
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 gap-2 pb-2">
-            <CardTitle className="text-sm font-medium">Upcoming</CardTitle>
-            <DollarSign className="h-4 w-4 text-green-600" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-green-600">{upcomingReminders.length}</div>
-          </CardContent>
-        </Card>
+        <StatTable 
+          title={`Upcoming (${upcomingReminders.length})`}
+          icon={DollarSign}
+          data={upcomingReminders}
+          isEmpty={upcomingReminders.length === 0}
+        />
       </div>
 
-      {urgentReminders.length > 0 && (
-        <Card className="border-red-200">
+      {reminders && reminders.length > 0 && (
+        <Card>
           <CardHeader>
-            <CardTitle className="text-lg flex items-center gap-2">
-              <span className="inline-flex h-2 w-2 rounded-full bg-red-600"></span>
-              Urgent Renewals (Next 7 Days)
+            <CardTitle className="flex items-center gap-2">
+              <span className="inline-flex h-3 w-3 rounded-full bg-primary"></span>
+              All Renewal Details
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -94,18 +134,28 @@ export default function RenewalReminders() {
                     <TableHead>Amount</TableHead>
                     <TableHead>Renewal Date</TableHead>
                     <TableHead>Days Left</TableHead>
+                    <TableHead>Status</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {urgentReminders.map((reminder) => (
-                    <TableRow key={reminder.id} data-testid={`row-urgent-renewal-${reminder.id}`}>
+                  {reminders.map((reminder) => (
+                    <TableRow key={reminder.id} data-testid={`row-renewal-${reminder.id}`}>
                       <TableCell className="font-medium">{reminder.studentName}</TableCell>
                       <TableCell>{reminder.email}</TableCell>
                       <TableCell>{reminder.planName}</TableCell>
                       <TableCell>₹{reminder.amount}</TableCell>
                       <TableCell>{new Date(reminder.renewalDate).toLocaleDateString()}</TableCell>
                       <TableCell>
-                        <Badge variant="destructive">{reminder.daysUntilRenewal} days</Badge>
+                        <Badge
+                          variant={reminder.daysUntilRenewal <= 7 ? "destructive" : "secondary"}
+                        >
+                          {reminder.daysUntilRenewal} days
+                        </Badge>
+                      </TableCell>
+                      <TableCell>
+                        <Badge variant={reminder.daysUntilRenewal <= 7 ? "destructive" : "default"}>
+                          {reminder.daysUntilRenewal <= 7 ? "Urgent" : "Upcoming"}
+                        </Badge>
                       </TableCell>
                     </TableRow>
                   ))}
@@ -115,56 +165,6 @@ export default function RenewalReminders() {
           </CardContent>
         </Card>
       )}
-
-      <Card>
-        <CardHeader>
-          <CardTitle>All Upcoming Renewals</CardTitle>
-        </CardHeader>
-        <CardContent>
-          {isLoading ? (
-            <div className="space-y-3">
-              {[1, 2, 3].map((i) => (
-                <Skeleton key={i} className="h-12 w-full" />
-              ))}
-            </div>
-          ) : reminders && reminders.length > 0 ? (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Student Name</TableHead>
-                  <TableHead>Email</TableHead>
-                  <TableHead>Plan</TableHead>
-                  <TableHead>Amount</TableHead>
-                  <TableHead>Renewal Date</TableHead>
-                  <TableHead>Days Left</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {reminders.map((reminder) => (
-                  <TableRow key={reminder.id} data-testid={`row-renewal-${reminder.id}`}>
-                    <TableCell className="font-medium">{reminder.studentName}</TableCell>
-                    <TableCell>{reminder.email}</TableCell>
-                    <TableCell>{reminder.planName}</TableCell>
-                    <TableCell>₹{reminder.amount}</TableCell>
-                    <TableCell>{new Date(reminder.renewalDate).toLocaleDateString()}</TableCell>
-                    <TableCell>
-                      <Badge
-                        variant={reminder.daysUntilRenewal <= 7 ? "destructive" : "secondary"}
-                      >
-                        {reminder.daysUntilRenewal} days
-                      </Badge>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          ) : (
-            <div className="text-center py-8 text-muted-foreground">
-              <p>No renewal reminders at this time</p>
-            </div>
-          )}
-        </CardContent>
-      </Card>
     </div>
   );
 }
