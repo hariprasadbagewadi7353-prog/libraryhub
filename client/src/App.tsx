@@ -3,9 +3,10 @@ import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
+import { SidebarProvider } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/app-sidebar";
-import { ThemeToggle } from "@/components/theme-toggle";
+import { AppHeader } from "@/components/app-header";
+import { AppFooter } from "@/components/app-footer";
 import Login from "@/pages/login";
 import Landing from "@/pages/landing";
 import Enroll from "@/pages/enroll";
@@ -55,15 +56,13 @@ function AppLayout() {
       <div className="flex h-screen w-full">
         <AppSidebar />
         <div className="flex flex-col flex-1 overflow-hidden">
-          <header className="flex items-center justify-between p-4 border-b bg-background shrink-0">
-            <SidebarTrigger data-testid="button-sidebar-toggle" />
-            <ThemeToggle />
-          </header>
+          <AppHeader />
           <main className="flex-1 overflow-auto p-8">
             <div className="mx-auto max-w-7xl">
               <Router />
             </div>
           </main>
+          <AppFooter />
         </div>
       </div>
     </SidebarProvider>
