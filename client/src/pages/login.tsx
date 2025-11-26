@@ -9,6 +9,7 @@ import { useToast } from "@/hooks/use-toast";
 
 export default function Login() {
   const [, setLocation] = useLocation();
+  const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const { toast } = useToast();
@@ -17,8 +18,8 @@ export default function Login() {
     e.preventDefault();
     setIsLoading(true);
 
-    // Simple password check (default: "admin")
-    if (password === "admin") {
+    // Check username and password
+    if (username === "lms2025" && password === "lms@2025") {
       localStorage.setItem("libraryOwnerAuth", "true");
       toast({
         title: "Login Successful",
@@ -27,7 +28,7 @@ export default function Login() {
       setLocation("/dashboard");
     } else {
       toast({
-        title: "Invalid Password",
+        title: "Invalid Credentials",
         description: "Please try again",
         variant: "destructive",
       });
@@ -49,7 +50,19 @@ export default function Login() {
         <CardContent>
           <form onSubmit={handleLogin} className="space-y-4">
             <div>
-              <Label htmlFor="password">Library Owner Password</Label>
+              <Label htmlFor="username">Username</Label>
+              <Input
+                id="username"
+                type="text"
+                placeholder="Enter your username"
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
+                data-testid="input-login-username"
+                className="mt-1"
+              />
+            </div>
+            <div>
+              <Label htmlFor="password">Password</Label>
               <Input
                 id="password"
                 type="password"
@@ -70,7 +83,8 @@ export default function Login() {
             </Button>
           </form>
           <p className="text-xs text-muted-foreground text-center mt-4">
-            Demo password: <span className="font-mono">admin</span>
+            Demo credentials:<br/>
+            <span className="font-mono">lms2025 / lms@2025</span>
           </p>
         </CardContent>
       </Card>
