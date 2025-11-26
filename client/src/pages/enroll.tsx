@@ -30,14 +30,12 @@ import { useLocation } from "wouter";
 
 export default function Enroll() {
   const [, setLocation] = useLocation();
-  const [selectedPlan, setSelectedPlan] = useState<string>("");
+  const [planName, setPlanName] = useState<string>("");
+  const [planAmount, setPlanAmount] = useState<string>("");
+  const [planDuration, setPlanDuration] = useState<string>("");
   const [paymentMethod, setPaymentMethod] = useState<"cash" | "upi">("cash");
   const [upiId, setUpiId] = useState("");
   const { toast } = useToast();
-
-  const { data: plans } = useQuery<SubscriptionPlan[]>({
-    queryKey: ["/api/subscription-plans"],
-  });
 
   const form = useForm<InsertStudent>({
     resolver: zodResolver(insertStudentSchema),
@@ -52,14 +50,16 @@ export default function Enroll() {
 
   const enrollMutation = useMutation({
     mutationFn: async (data: InsertStudent) => {
-      if (!selectedPlan) throw new Error("Please select a plan");
+      if (!planName || !planAmount || !planDuration) throw new Error("Please fill all plan details");
       
       const studentRes = await apiRequest("POST", "/api/students", data);
       const student = await studentRes.json();
 
       await apiRequest("POST", "/api/enroll-student", {
         studentId: student.id,
-        planId: selectedPlan,
+        planName,
+        planAmount,
+        planDuration: parseInt(planDuration),
         paymentMethod,
         upiId: paymentMethod === "upi" ? upiId : undefined,
       });
@@ -82,12 +82,6 @@ export default function Enroll() {
       });
     },
   });
-
-  const onSubmit = (data: InsertStudent) => {
-    enrollMutation.mutate(data);
-  };
-
-  const selectedPlanData = plans?.find(p => p.id === selectedPlan);
 
   return (
     <div className="min-h-screen bg-background">
@@ -198,22 +192,44 @@ export default function Enroll() {
                 />
 
                 <div>
-                  <Label className="text-base font-semibold mb-3 block">Select Plan</Label>
-                  <Select value={selectedPlan} onValueChange={setSelectedPlan}>
-                    <SelectTrigger data-testid="select-plan">
-                      <SelectValue placeholder="Choose a membership plan" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {plans?.map((plan) => (
-                        <SelectItem key={plan.id} value={plan.id} data-testid={`plan-option-${plan.id}`}>
-                          {plan.name} - ₹{plan.price}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <Label className="text-base font-semibold mb-3 block">Plan Details</Label>
+                  <div className="space-y-4">
+                    <div>
+                      <Label htmlFor="plan-name" className="text-sm">Plan Name</Label>
+                      <Input
+                        id="plan-name"
+                        placeholder="e.g., Monthly Basic, Semester Plan"
+                        value={planName}
+                        onChange={(e) => setPlanName(e.target.value)}
+                        data-testid="input-plan-name"
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor="plan-amount" className="text-sm">Amount (₹)</Label>
+                      <Input
+                        id="plan-amount"
+                        type="number"
+                        placeholder="e.g., 499"
+                        value={planAmount}
+                        onChange={(e) => setPlanAmount(e.target.value)}
+                        data-testid="input-plan-amount"
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor="plan-duration" className="text-sm">Duration (Months)</Label>
+                      <Input
+                        id="plan-duration"
+                        type="number"
+                        placeholder="e.g., 1"
+                        value={planDuration}
+                        onChange={(e) => setPlanDuration(e.target.value)}
+                        data-testid="input-plan-duration"
+                      />
+                    </div>
+                  </div>
                 </div>
 
-                {selectedPlan && (
+                {planName && planAmount && planDuration && (
                   <div>
                     <Label className="text-base font-semibold mb-3 block">Payment Method</Label>
                     <Tabs value={paymentMethod} onValueChange={(v) => setPaymentMethod(v as "cash" | "upi")}>
@@ -254,7 +270,7 @@ export default function Enroll() {
                   type="submit"
                   size="lg"
                   className="w-full"
-                  disabled={enrollMutation.isPending || !selectedPlan}
+                  disabled={enrollMutation.isPending || !planName || !planAmount || !planDuration}
                   data-testid="button-enroll-submit"
                 >
                   {enrollMutation.isPending ? "Processing..." : "Complete Enrollment"}
@@ -264,35 +280,27 @@ export default function Enroll() {
           </div>
 
           <div>
-            {selectedPlanData && (
-              <Card className="sticky top-8">
+            {planName && planAmount && planDuration && (
+              <Card className="sticky top-8 animate-slide-up">
                 <CardHeader>
                   <CardTitle>Order Summary</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
                   <div>
                     <p className="text-sm text-muted-foreground">Plan</p>
-                    <p className="text-lg font-semibold">{selectedPlanData.name}</p>
+                    <p className="text-lg font-semibold">{planName}</p>
                   </div>
                   <div>
                     <p className="text-sm text-muted-foreground">Duration</p>
                     <p className="text-lg font-semibold">
-                      {selectedPlanData.duration === 1 ? "1 Month" : selectedPlanData.duration === 12 ? "1 Year" : `${selectedPlanData.duration} Months`}
+                      {planDuration === "1" ? "1 Month" : planDuration === "12" ? "1 Year" : `${planDuration} Months`}
                     </p>
                   </div>
                   <div className="border-t pt-4">
                     <div className="flex justify-between items-center">
                       <span className="font-semibold">Total Amount</span>
-                      <span className="text-2xl font-bold">₹{selectedPlanData.price}</span>
+                      <span className="text-2xl font-bold">₹{planAmount}</span>
                     </div>
-                  </div>
-                  <div>
-                    <p className="text-sm text-muted-foreground">Features</p>
-                    <ul className="mt-2 space-y-1">
-                      {selectedPlanData.features.map((feature, idx) => (
-                        <li key={idx} className="text-sm">✓ {feature}</li>
-                      ))}
-                    </ul>
                   </div>
                 </CardContent>
               </Card>
