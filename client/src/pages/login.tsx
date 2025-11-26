@@ -37,32 +37,20 @@ export default function Login() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-background via-background to-muted p-4 animate-fade-in">
-      <div className="absolute inset-0 overflow-hidden pointer-events-none">
-        <svg className="absolute top-10 left-10 w-24 h-24 opacity-10" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <circle cx="50" cy="50" r="40" stroke="currentColor" strokeWidth="2"/>
-          <path d="M30 50 L50 30 L70 50 L50 70 Z" stroke="currentColor" strokeWidth="2" fill="none"/>
-        </svg>
-        <svg className="absolute bottom-10 right-10 w-32 h-32 opacity-10" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <rect x="10" y="10" width="80" height="80" stroke="currentColor" strokeWidth="2" rx="10"/>
-          <line x1="50" y1="20" x2="50" y2="80" stroke="currentColor" strokeWidth="1"/>
-          <line x1="20" y1="50" x2="80" y2="50" stroke="currentColor" strokeWidth="1"/>
-        </svg>
-      </div>
-
-      <Card className="w-full max-w-md animate-scale-in relative z-10">
+    <div className="min-h-screen flex items-center justify-center bg-background p-4">
+      <Card className="w-full max-w-md">
         <CardHeader className="text-center">
-          <div className="flex justify-center mb-4 animate-bounce" style={{ animationDuration: "3s" }}>
-            <div className="flex h-14 w-14 items-center justify-center rounded-lg bg-gradient-to-br from-primary to-orange-500 text-primary-foreground shadow-lg">
+          <div className="flex justify-center mb-4">
+            <div className="flex h-14 w-14 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-lg">
               <BookOpen className="h-7 w-7" />
             </div>
           </div>
-          <CardTitle className="text-3xl animate-slide-down">LibraryHub Admin</CardTitle>
-          <p className="text-sm text-muted-foreground mt-2 animate-slide-down" style={{ animationDelay: "0.1s" }}>Secure Access Portal</p>
+          <CardTitle className="text-3xl">LibraryHub Admin</CardTitle>
+          <p className="text-sm text-muted-foreground mt-2">Secure Access Portal</p>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleLogin} className="space-y-4">
-            <div className="animate-slide-up" style={{ animationDelay: "0.2s" }}>
+            <div>
               <Label htmlFor="username">Username</Label>
               <Input
                 id="username"
@@ -74,7 +62,7 @@ export default function Login() {
                 className="mt-1"
               />
             </div>
-            <div className="animate-slide-up" style={{ animationDelay: "0.3s" }}>
+            <div>
               <Label htmlFor="password">Password</Label>
               <Input
                 id="password"
@@ -88,10 +76,9 @@ export default function Login() {
             </div>
             <Button
               type="submit"
-              className="w-full animate-slide-up"
+              className="w-full"
               disabled={isLoading}
               data-testid="button-login"
-              style={{ animationDelay: "0.4s" }}
             >
               {isLoading ? "Logging in..." : "Login"}
             </Button>
