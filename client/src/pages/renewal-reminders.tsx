@@ -80,37 +80,43 @@ export default function RenewalReminders() {
   );
 
   return (
-    <div className="space-y-8">
-      <div>
+    <div className="space-y-8 animate-fade-in">
+      <div className="animate-slide-down">
         <h1 className="text-3xl font-bold tracking-tight">Renewal Reminders</h1>
         <p className="text-muted-foreground mt-1">Track upcoming student subscription renewals</p>
       </div>
 
       <div className="grid gap-4 md:grid-cols-3">
-        <StatTable 
-          title={`Total Renewals (${reminders?.length || 0})`}
-          icon={Bell}
-          data={reminders || []}
-          isEmpty={!reminders || reminders.length === 0}
-        />
+        <div className="animate-stagger-1">
+          <StatTable 
+            title={`Total Renewals (${reminders?.length || 0})`}
+            icon={Bell}
+            data={reminders || []}
+            isEmpty={!reminders || reminders.length === 0}
+          />
+        </div>
 
-        <StatTable 
-          title={`Urgent - Next 7 Days (${urgentReminders.length})`}
-          icon={Calendar}
-          data={urgentReminders}
-          isEmpty={urgentReminders.length === 0}
-        />
+        <div className="animate-stagger-2">
+          <StatTable 
+            title={`Urgent - Next 7 Days (${urgentReminders.length})`}
+            icon={Calendar}
+            data={urgentReminders}
+            isEmpty={urgentReminders.length === 0}
+          />
+        </div>
 
-        <StatTable 
-          title={`Upcoming (${upcomingReminders.length})`}
-          icon={DollarSign}
-          data={upcomingReminders}
-          isEmpty={upcomingReminders.length === 0}
-        />
+        <div className="animate-stagger-3">
+          <StatTable 
+            title={`Upcoming (${upcomingReminders.length})`}
+            icon={DollarSign}
+            data={upcomingReminders}
+            isEmpty={upcomingReminders.length === 0}
+          />
+        </div>
       </div>
 
       {reminders && reminders.length > 0 && (
-        <Card>
+        <Card className="animate-slide-up">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <span className="inline-flex h-3 w-3 rounded-full bg-primary"></span>

@@ -155,8 +155,8 @@ export default function Dashboard() {
   ];
 
   return (
-    <div className="space-y-8">
-      <div className="flex flex-wrap items-center justify-between gap-4">
+    <div className="space-y-8 animate-fade-in">
+      <div className="flex flex-wrap items-center justify-between gap-4 animate-slide-down">
         <div>
           <h1 className="text-3xl font-bold tracking-tight">Dashboard</h1>
           <p className="text-muted-foreground mt-1">Library management overview</p>
@@ -176,7 +176,7 @@ export default function Dashboard() {
 
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
         {statCards.map((card, index) => (
-          <Card key={index} className="hover-elevate">
+          <Card key={index} className={`hover-elevate animate-stagger-${index + 1}`}>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 gap-2 pb-2">
               <CardTitle className="text-sm font-medium">
                 {card.title}
