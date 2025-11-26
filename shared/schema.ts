@@ -8,6 +8,7 @@ export const students = pgTable("students", {
   name: text("name").notNull(),
   email: text("email").notNull().unique(),
   phone: text("phone").notNull(),
+  aadharNumber: text("aadhar_number"),
   studentId: text("student_id").notNull().unique(),
   seatNumber: text("seat_number"),
   enrollmentDate: timestamp("enrollment_date").notNull().defaultNow(),
@@ -85,6 +86,12 @@ export const insertStudentSchema = createInsertSchema(students).omit({
 }).extend({
   initialFee: z.number().optional(),
   seatNumber: z.string().optional(),
+  aadharNumber: z.string()
+    .optional()
+    .refine(
+      (val) => !val || /^\d{12}$/.test(val.replace(/\s/g, '')),
+      "Aadhar must be 12 digits"
+    ),
 });
 
 export const insertSubscriptionPlanSchema = createInsertSchema(subscriptionPlans).omit({

@@ -46,6 +46,7 @@ export default function Enroll() {
       email: "",
       phone: "",
       studentId: "",
+      aadharNumber: "",
     },
   });
 
@@ -164,6 +165,32 @@ export default function Enroll() {
                       <FormLabel>Phone</FormLabel>
                       <FormControl>
                         <Input {...field} placeholder="+91 9876543210" data-testid="input-enroll-phone" />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name="aadharNumber"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Aadhar Number</FormLabel>
+                      <FormControl>
+                        <Input 
+                          {...field} 
+                          placeholder="1234 5678 9012" 
+                          maxLength="14"
+                          onChange={(e) => {
+                            let value = e.target.value.replace(/\s/g, '');
+                            if (value.length > 12) value = value.slice(0, 12);
+                            const formatted = value.match(/.{1,4}/g)?.join(' ') || value;
+                            field.onChange(value);
+                            e.target.value = formatted;
+                          }}
+                          data-testid="input-enroll-aadhar" 
+                        />
                       </FormControl>
                       <FormMessage />
                     </FormItem>

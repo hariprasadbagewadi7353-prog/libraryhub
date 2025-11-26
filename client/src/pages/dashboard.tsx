@@ -31,6 +31,7 @@ interface StudentWithFees {
   name: string;
   email: string;
   phone: string;
+  aadharNumber?: string;
   seatNumber?: string;
   planName: string;
   amount: string;
