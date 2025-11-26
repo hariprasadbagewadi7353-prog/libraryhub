@@ -82,10 +82,6 @@ export default function Login() {
               {isLoading ? "Logging in..." : "Login"}
             </Button>
           </form>
-          <p className="text-xs text-muted-foreground text-center mt-4">
-            Demo credentials:<br/>
-            <span className="font-mono">lms2025 / lms@2025</span>
-          </p>
         </CardContent>
       </Card>
     </div>
