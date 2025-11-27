@@ -22,7 +22,10 @@ function Router() {
     <Switch>
       <Route path="/" component={Landing} />
       <Route path="/login" component={Login} />
-      <Route path="/enroll" component={Enroll} />
+      <Route
+        path="/enroll"
+        component={() => (isAuth ? <Enroll /> : <Login />)}
+      />
       <Route
         path="/dashboard"
         component={() => (isAuth ? <Dashboard /> : <Login />)}
