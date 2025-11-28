@@ -1,0 +1,14 @@
+{
+  "buildCommand": "npm run build",
+  "startCommand": "npm start",
+  "env": [
+    {
+      "key": "NODE_ENV",
+      "value": "production"
+    },
+    {
+      "key": "DATABASE_URL",
+      "value": ""
+    }
+  ]
+}
